@@ -1,0 +1,30 @@
+#!/data/data/com.termux/files/usr/bin/sh
+set -eu
+umask 077
+unset DEBUG NODE_DEBUG
+cd "$(dirname "$(realpath "$0")")"
+mkdir -p private
+socket="mcbed-$(pwd | cksum | cut -d' ' -f1)"
+mux(){ tmux -L "$socket" -f /dev/null "$@"; }
+running(){ mux has-session -t '=observer' 2>/dev/null; }
+case ${1:-help} in
+setup|login|logout|trust)
+ if running; then echo 'Stop mcbed first'; exit 1; fi
+ exec flock -n private/lock node main.js "$@";;
+ping) exec node main.js ping;;
+start)
+ if running; then echo 'Already running'; exit 0; fi
+ flock -n private/lock node main.js check
+ mux new-session -d -s observer -c "$PWD" 'exec flock -n private/lock node main.js run'
+ echo 'Starting. Check mcbed status.';;
+stop) if running; then mux send-keys -t observer C-c; fi;;
+come|stay|follow)
+ running || { echo 'Bedrock observer stopped';exit 1; }
+ case $1 in come) action='come here';; follow) action='follow me';; stay) action=stay;; esac
+ mux send-keys -t observer -l "$action"
+ mux send-keys -t observer Enter;;
+status|players|watch|gear)
+ if ! running; then echo 'Bedrock observer stopped'; if [ -f private/result ]; then cat private/result; fi; exit 0; fi
+ exec node main.js "$@";;
+*) echo 'mcbed setup | ping | trust KEY | login | start | status | gear | players | come | stay | follow | watch [name] | stop | logout';;
+esac

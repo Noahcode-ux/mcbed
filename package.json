@@ -1,0 +1,20 @@
+{
+  "name": "mcbed",
+  "private": true,
+  "overrides": {
+    "prismarine-xbox-services": "https://codeload.github.com/PrismarineJS/prismarine-xbox-services/tar.gz/052a9676f514c5470a723651b1dbb1adcf238944"
+  },
+  "dependencies": {
+    "bedrock-protocol": "3.62.0",
+    "nethernet": "1.1.2",
+    "minecraft-data": "3.120.0",
+    "jsonwebtoken": "9.0.3",
+    "jsp-raknet": "2.2.0",
+    "prismarine-auth": "3.1.1",
+    "prismarine-nbt": "2.8.0",
+    "prismarine-xbox-services": "https://codeload.github.com/PrismarineJS/prismarine-xbox-services/tar.gz/052a9676f514c5470a723651b1dbb1adcf238944"
+  },
+  "scripts": {
+    "test": "node --test http-nethernet-test.js gear-test.js respawn-test.js motion-test.js ready-test.js packet-guard-test.js && node commands-test.js && node walk-test.js && node range-test.js && node transport-test.js && node test.js"
+  }
+}

@@ -1,0 +1,10 @@
+private/
+node_modules/
+package/
+*.tgz
+*.log
+.env*
+*.env
+*.pem
+*.key
+.npmrc.local
