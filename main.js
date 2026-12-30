@@ -3,6 +3,7 @@ const fs=require('fs'),ping=require('./ping'),{observer,render}=require('./map')
 const out=s=>process.stdout.write(s+'\n')
 for(const k of ['log','debug','info','warn','error','trace','dir'])console[k]=()=>{}
 const range=require('./range')
+const chatSettings=require('./chat-settings')
 const cmd=process.argv[2],file='private/config',state='private/state',auth=process.cwd()+'/private/auth'
 const read=f=>JSON.parse(fs.readFileSync(f))
 const write=(f,x)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(x));fs.renameSync(f+'.tmp',f)}
@@ -56,7 +57,10 @@ async function main(){
   r.close();c.port=Number(c.port)
   if(!validOwner(c.owner))return end('Use the exact Java username of the person controlling the bot.')
   if(!/^[a-z0-9.-]+$/i.test(c.host)||!Number.isInteger(c.port)||c.port<1||c.port>65535||!(c.version==='auto'||Object.hasOwn(require('bedrock-protocol/src/options').Versions,c.version)))return end('Invalid setting. Keep version auto or enter an exact supported Bedrock version.')
-  write(file,c);out('Saved.');return
+  const notice=await chatSettings.prompt()
+  write(file,c);out('Saved.')
+  if(notice)out(notice)
+  return
  }
  if(cmd==='ping'){await discover();return}
  if(cmd==='login'){
@@ -96,6 +100,7 @@ async function main(){
     if(s.life)out('Health    '+(s.life.hp??'?')+'/'+(s.life.max??'?')+' • '+s.life.state+' • auto-respawn on • '+s.life.count+' revivals')
     if(s.armor)out('Armor     '+s.armor.count+'/4 • '+s.armor.note)
     if(s.motion)out('Motion    '+s.motion.impulses+' pushes • '+s.motion.falls+' falls'+(s.motion.notice?' • '+s.motion.notice:''))
+    if(s.chat)out('Chat      '+s.chat)
     if(s.control)out('Control   '+s.control.replace(' • World or life changed',' • Last reset on spawn or world change'))
    }
    return true
@@ -106,8 +111,8 @@ async function main(){
  if(!fs.existsSync(auth+'/ready'))return end('Run mcbed login with your separate Bedrock account first.')
  if(cmd==='check'){out('Bedrock profile ready.');return}
  if(cmd!=='run')return
- let controller,radius,ground,status='Discovering',snapshot=()=>({players:[]})
- const save=()=>{if(!closing)write(state,{at:Date.now(),status,limit:range.blocks,requested:client?.viewDistance||4,radius,sections:ground?.loaded(),control:controller?.status(),armor:controller?.gear(),life:controller?.life(),predicted:controller?.predicted(),motion:controller?.motion(),...snapshot()})}
+ let controller,radius,ground,chat,status='Discovering',snapshot=()=>({players:[]})
+ const save=()=>{if(!closing)write(state,{at:Date.now(),status,limit:range.blocks,requested:client?.viewDistance||4,radius,sections:ground?.loaded(),control:controller?.status(),chat:chat?.(),armor:controller?.gear(),life:controller?.life(),predicted:controller?.predicted(),motion:controller?.motion(),...snapshot()})}
  save();setInterval(save,1500)
  process.on('SIGINT',()=>end('Stopped manually',0));process.on('SIGTERM',()=>end('Stopped manually',0))
  const version=await discover()
@@ -149,6 +154,10 @@ async function main(){
  snapshot=observer(client)
  ground=require('./terrain').terrain(client,version,()=>snapshot().me)
  controller=require('./commands')(client,snapshot,version,Date.now,ground,c.owner)
+ const {parse}=require('./owner-chat').ownerChat(c.owner)
+ const owner=c.owner
+ chat=require('./chat').install(client,{...chatSettings.read(),owner,parse,
+  alive:()=>!closing&&!controller.life().dead})
  require('node:readline').createInterface({input:process.stdin,terminal:false}).on('line',line=>{if(line==='counts')write('private/counts',stats);else if(line==='terrain'&&snapshot().me)write('private/ground',ground.inspect(snapshot().me));else controller.local(line.trim())})
  client.once('spawn',()=>{
   setTimeout(()=>{

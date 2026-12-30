@@ -15,6 +15,6 @@
     "prismarine-xbox-services": "https://codeload.github.com/PrismarineJS/prismarine-xbox-services/tar.gz/052a9676f514c5470a723651b1dbb1adcf238944"
   },
   "scripts": {
-    "test": "node --test http-nethernet-test.js gear-test.js respawn-test.js motion-test.js ready-test.js packet-guard-test.js && node commands-test.js && node walk-test.js && node range-test.js && node transport-test.js && node test.js"
+    "test": "node --test chat-test.js http-nethernet-test.js gear-test.js respawn-test.js motion-test.js ready-test.js packet-guard-test.js && node commands-test.js && node walk-test.js && node range-test.js && node transport-test.js && node test.js"
   }
 }
